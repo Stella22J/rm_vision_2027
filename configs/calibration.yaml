@@ -1,0 +1,21 @@
+pattern_cols: 10
+pattern_rows: 7
+center_distance_mm: 25
+
+R_gimbal2imubody: [-1, 0, 0, 0, -1, 0, 0, 0, 1]
+
+camera_name: "hikrobot"
+rotate_180: true
+exposure_ms: 3
+gain: 10.0
+vid_pid: "2bdf:0001"
+
+# 2026-12-06，24 张 1440x1080 图片，RMS 重投影误差 0.6040 px
+camera_matrix: [1754.375486368448, 0, 656.2715184105078, 0, 1750.638188719815, 507.9793463906627, 0, 0, 1]
+distort_coeffs: [-0.09017541375011282, 0.09441613694089859, -0.004195256551428567, -0.004065936778217641, 0]
+
+#####-----cboard参数-----#####
+quaternion_canid: 0x01
+bullet_speed_canid: 0x110
+send_canid: 0xff
+can_interface: "can0"
