@@ -36,7 +36,6 @@ int main(int argc, char * argv[])
     cli.printMessage();
     return 0;
   }
-
   const auto yaml = YAML::LoadFile(config_path);
   const bool enable_control = yaml["wlr_enable_control"].as<bool>();
   const bool enable_fire = yaml["wlr_enable_fire"].as<bool>();
