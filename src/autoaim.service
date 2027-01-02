@@ -1,0 +1,13 @@
+[Unit]
+Description=RM27_WBR_vision
+
+[Service]
+Type=exec
+User=klnormal
+WorkingDirectory=/home/klnormal/Documents/rm_vision_2027
+ExecStart=/home/klnormal/Documents/rm_vision_2027/build/wlr configs/wlr.yaml
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
