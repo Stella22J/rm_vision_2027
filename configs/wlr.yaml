@@ -1,0 +1,90 @@
+# RM27_WBR
+#####-----wlr 入口参数-----#####
+wlr_enable_control: false # 是否启用跟踪、规划和控制
+wlr_enable_fire: false # 是否允许开火
+wlr_enable_command_limit: true # 是否限制速度
+wlr_show: false
+enemy_color: "red"
+# enemy_color: "blue"
+
+#####----- 神经网络参数-----#####
+yolo_name: yolov5 # yolo 模型
+classify_model: assets/tiny_resnet.onnx
+yolov5_model_path: assets/yolov5.xml
+device: CPU
+min_confidence: 0.8 # 最低置信度
+use_traditional: true # 是否使用传统方法
+
+#####----- ROI -----#####
+use_roi: false
+roi: # px
+  x: 0
+  y: 0
+  width: 1440
+  height: 1080
+
+#####-----工业相机参数-----#####
+camera_name: "hikrobot"
+image_width: 1440 # px
+image_height: 1080 # px
+rotate_180: false # y 轴旋转
+exposure_ms: 2.0 # ms
+gain: 16.0
+vid_pid: "2bdf:0001"
+
+#####----- 传统方法参数-----#####
+threshold: 150 # 灰度二值化阈值
+max_angle_error: 45 # 灯条最大倾角，degree
+min_lightbar_ratio: 1.5 # 灯条长/宽下限
+max_lightbar_ratio: 20 # 灯条长/宽上限
+min_lightbar_length: 8 # 灯条最小长，px
+min_armor_ratio: 1 # 装甲板宽/灯条长下限
+max_armor_ratio: 5 # 装甲板宽/灯条长上限
+max_side_ratio: 1.5 # 两侧灯条长之比上限
+max_rectangular_error: 25 # 灯条与两灯条中心连线的直角偏差上限，degree
+
+#####----- 标定参数-----#####
+camera_matrix: [1790.7287823430029, 0, 684.23289193212247, 0, 1789.2224505442123, 553.19220714259609, 0, 0, 1]
+distort_coeffs: [-0.074469849359675655, 0.1254453820475927, 0.0008776605114629403, -0.000069347213632359522, 0]
+
+# R_gimbal2imubody: [r00, r01, r02, r10, r11, r12, r20, r21, r22]
+# R_camera2gimbal: [r00, r01, r02, r10, r11, r12, r20, r21, r22]
+# t_camera2gimbal: [x_m, y_m, z_m]
+
+#####----- 云台参数-----#####
+com_port: "/dev/ttyACM0"
+gimbal_protocol: host_comm
+
+#####-----tracker参数-----#####
+min_detect_count: 5 # 稳定跟踪检测次数
+max_temp_lost_count: 25 # 允许丢失的帧数
+outpost_max_temp_lost_count: 75
+
+#####-----aimer参数-----#####
+yaw_offset: 0 # yaw 补偿，degree
+pitch_offset: 0 # pitch 补偿，degree
+decision_speed: 10 # 高低速角速度阈值，rad/s
+high_speed_delay_time: 0.0269 # 高速预测延迟，s
+low_speed_delay_time: 0.010 # 低速预测延迟，s
+
+#####-----planner-----#####
+fire_thresh: 0.003 # y/p 合成角误差阈值，rad
+max_yaw_acc: 50 # yaw 加速度上限，rad/s²
+Q_yaw: [9000000, 0] # y v权重
+R_yaw: [1] # MPC p a权重
+max_pitch_acc: 100 # p 加速度上限，rad/s²
+Q_pitch: [9000000, 0] # p v权重
+R_pitch: [1] # p a权重
+
+#####-----shooter参数-----#####
+
+first_tolerance: 5 # 近距离射击角度容差，degree
+second_tolerance: 2 # 远距离射击角度容差，degree
+judge_distance: 3 # 近距离与远距离射击容差的分界距离，m
+auto_fire: true # Shooter 是否允许自动开火
+
+#####-----云台指令限幅参数-----#####
+max_yaw_command_rate: 1.0 # rad/s
+max_pitch_command_rate: 0.5
+max_yaw_velocity_accel: 1.5 # rad/s²
+max_pitch_velocity_accel: 1.0
