@@ -97,7 +97,9 @@
       function render(data, online) {
         latestOnline = online;
         setOnline(online);
-        el('test-badge').hidden = data.source !== 'synthetic_test';
+        const testSource = data.source === 'synthetic_test' || data.source === 'camera_test';
+        el('test-badge').hidden = !testSource;
+        el('test-badge').textContent = data.source === 'camera_test' ? '真实相机测试' : '模拟数据';
         el('fps').textContent = Number.isFinite(data.fps) ? data.fps.toFixed(1) : '—';
         el('detections').textContent = data.detections ?? '—';
         el('tracking').textContent = data.control_enabled ? (data.tracking ? '正在跟踪' : '无目标') : '未启用';
