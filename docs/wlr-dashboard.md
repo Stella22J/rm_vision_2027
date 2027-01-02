@@ -1,0 +1,46 @@
+# WLR 无屏网页监控
+
+`wlr` 把带装甲板检测框的最新图像和运行状态写入 `/dev/shm/wlr_dashboard`，网页服务读取这些数据。预览与控制分离，网页只能查看，不能向云台发送指令。
+
+## 实机准备
+
+在仓库根目录编译并确认相机能够运行：
+
+```sh
+cmake -S . -B build
+cmake --build build --target wlr -j2
+./build/wlr configs/wlr.yaml
+```
+
+`configs/wlr.yaml` 中的 `wlr_show: false` 适合无屏环境。`wlr_web_enabled` 控制是否发布预览；`wlr_web_fps`、`wlr_web_width` 和 `wlr_web_jpeg_quality` 用于调节画面更新频率、尺寸和压缩质量。网页服务的 `--data-dir` 必须与 `wlr_web_dir` 相同。预览目录位于内存文件系统，重启后会清空。
+
+## 临时查看
+
+在实机另一个终端运行：
+
+```sh
+python3 tools/web_dashboard/server.py --host 0.0.0.0 --port 8080
+```
+
+浏览器打开 `http://192.168.2.196:8080`。服务运行时，即使 `wlr` 尚未启动，网页也会显示等待状态。若实机 IP 改变，请使用新的地址。
+
+网页服务只提供读取接口，未设置登录认证。服务文件监听所有网卡，请只在可信局域网使用；若通过 SSH 转发访问，可把 `--host` 改为 `127.0.0.1`。
+
+## 随开机启动网页服务
+
+仓库中的 `deploy/wlr-dashboard.service` 使用实机用户 `klnormal` 和目录 `/home/klnormal/Documents/rm_vision_2027`。若实际路径不同，先修改服务文件，再安装：
+
+```sh
+sudo cp deploy/wlr-dashboard.service /etc/systemd/system/wlr-dashboard.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now wlr-dashboard.service
+systemctl status wlr-dashboard.service
+journalctl -u wlr-dashboard.service -f
+```
+
+`wlr` 本身也需要运行；网页服务不会代替视觉程序启动相机。若端口 8080 已被占用，修改服务文件中的 `--port`，并用对应端口访问。
+若 `wlr` 运行在容器中，请让网页服务使用同一容器，或将两者的预览数据目录设置为同一个共享挂载目录。
+
+## 画面内容
+
+网页显示原始检测结果的装甲板角点框、颜色、名称、置信度，以及处理帧率、跟踪、云台控制、开火请求和下发角度。默认 `wlr_enable_control: false` 时，跟踪和云台角度显示为未启用；这不影响检测画面。`wlr_enable_fire: false` 时网页不会改变开火状态。

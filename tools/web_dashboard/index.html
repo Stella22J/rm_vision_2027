@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WLR 视觉监控</title>
+    <style>
+      :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; background: #0b111b; color: #e8f0f7; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 15% 0%, #182b3b, #0b111b 55%); }
+      .shell { max-width: 1700px; margin: auto; padding: 24px; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 22px; }
+      h1 { margin: 0; font-size: clamp(25px, 3vw, 37px); letter-spacing: .02em; }
+      .subtitle { color: #8da2b5; margin: 7px 0 0; font-size: 14px; }
+      .connection { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border: 1px solid #324355; border-radius: 999px; background: #132030; font-size: 13px; white-space: nowrap; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #f5a75b; box-shadow: 0 0 0 4px #f5a75b24; }
+      .connected .dot { background: #5ce0ad; box-shadow: 0 0 0 4px #5ce0ad24; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+      .panel { border: 1px solid #26384a; background: #111c2a; border-radius: 16px; overflow: hidden; box-shadow: 0 16px 50px #0003; }
+      .panel-title { display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; border-bottom: 1px solid #26384a; font-weight: 650; }
+      .muted { color: #8da2b5; font-size: 13px; font-weight: 400; }
+      .viewer { position: relative; min-height: 300px; display: grid; place-items: center; background: #060c13; }
+      .viewer img { display: block; width: 100%; height: auto; max-height: calc(100vh - 190px); object-fit: contain; }
+      .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #98adbf; background: #07101acc; text-align: center; padding: 24px; }
+      .placeholder.hidden { display: none; }
+      .frame-foot { display: flex; justify-content: space-between; padding: 12px 18px; color: #8da2b5; font-size: 12px; }
+      .side { display: grid; gap: 18px; }
+      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #26384a; }
+      .stat { background: #111c2a; padding: 17px 18px; min-height: 90px; }
+      .stat .label { color: #8da2b5; font-size: 12px; }
+      .stat .value { margin-top: 8px; font-size: 24px; font-variant-numeric: tabular-nums; }
+      .stat .value.small { font-size: 17px; }
+      .details { padding: 4px 18px 15px; }
+      .row { display: flex; justify-content: space-between; gap: 15px; padding: 12px 0; border-bottom: 1px solid #233345; font-size: 13px; }
+      .row:last-child { border-bottom: 0; }
+      .row span:first-child { color: #8da2b5; }
+      .row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+      .armor-list { padding: 6px 18px 16px; max-height: 270px; overflow: auto; }
+      .armor { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #233345; font-size: 13px; }
+      .armor:last-child { border: 0; }
+      .armor.red { color: #ff9696; }
+      .armor.blue { color: #91c8ff; }
+      .empty { color: #8da2b5; font-size: 13px; padding: 15px 0; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 600px) { .shell { padding: 12px; } header { align-items: flex-start; } .side { grid-template-columns: 1fr; } .viewer { min-height: 220px; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div><h1>WLR 视觉监控</h1><p class="subtitle">实时检测画面与运行状态 · 只读</p></div>
+        <div class="connection" id="connection"><span class="dot"></span><span id="connection-text">等待数据</span></div>
+      </header>
+      <main class="layout">
+        <section class="panel">
+          <div class="panel-title"><span>装甲板检测</span><span class="muted" id="frame-size">—</span></div>
+          <div class="viewer"><img id="frame" alt="相机检测画面" /><div class="placeholder" id="placeholder">等待实机画面…</div></div>
+          <div class="frame-foot"><span>检测框颜色对应装甲板颜色</span><span id="updated">—</span></div>
+        </section>
+        <aside class="side">
+          <section class="panel">
+            <div class="panel-title">运行概况</div>
+            <div class="stats">
+              <div class="stat"><div class="label">处理帧率</div><div class="value" id="fps">—</div></div>
+              <div class="stat"><div class="label">本帧检测</div><div class="value" id="detections">—</div></div>
+              <div class="stat"><div class="label">跟踪状态</div><div class="value small" id="tracking">—</div></div>
+              <div class="stat"><div class="label">云台控制</div><div class="value small" id="control">—</div></div>
+            </div>
+            <div class="details">
+              <div class="row"><span>开火请求</span><span id="fire">—</span></div>
+              <div class="row"><span>指令限幅</span><span id="limit">—</span></div>
+              <div class="row"><span>云台 Yaw / Pitch</span><span id="gimbal-angle">—</span></div>
+              <div class="row"><span>指令 Yaw / Pitch</span><span id="command-angle">—</span></div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-title">当前装甲板</div>
+            <div class="armor-list" id="armors"><div class="empty">暂无检测结果</div></div>
+          </section>
+        </aside>
+      </main>
+    </div>
+    <script>
+      const el = id => document.getElementById(id);
+      const frame = el('frame');
+      let previousUrl = null;
+      let latestOnline = false;
+      const degrees = value => Number.isFinite(value) ? `${(value * 180 / Math.PI).toFixed(2)}°` : '—';
+      function setOnline(online) {
+        el('connection').classList.toggle('connected', online);
+        el('connection-text').textContent = online ? '画面在线' : '等待数据';
+        el('placeholder').classList.toggle('hidden', online && frame.complete && frame.naturalWidth > 0);
+        if (!online) el('placeholder').textContent = '等待实机画面…';
+      }
+      function render(data, online) {
+        latestOnline = online;
+        setOnline(online);
+        el('fps').textContent = Number.isFinite(data.fps) ? data.fps.toFixed(1) : '—';
+        el('detections').textContent = data.detections ?? '—';
+        el('tracking').textContent = data.control_enabled ? (data.tracking ? '正在跟踪' : '无目标') : '未启用';
+        el('control').textContent = data.control_enabled ? (data.control_active ? '正在控制' : '待命') : '未启用';
+        el('fire').textContent = data.fire_enabled ? (data.fire_requested ? '请求中' : '未请求') : '已禁用';
+        el('limit').textContent = data.command_limit ? '启用' : '关闭';
+        el('gimbal-angle').textContent = `${degrees(data.gimbal_yaw_rad)} / ${degrees(data.gimbal_pitch_rad)}`;
+        el('command-angle').textContent = `${degrees(data.command_yaw_rad)} / ${degrees(data.command_pitch_rad)}`;
+        el('frame-size').textContent = `${data.frame_width} × ${data.frame_height}`;
+        el('updated').textContent = new Date(data.time_ms).toLocaleTimeString();
+        const list = el('armors');
+        list.replaceChildren();
+        for (const armor of data.armors || []) {
+          const item = document.createElement('div');
+          item.className = `armor ${armor.color === 'red' ? 'red' : 'blue'}`;
+          const name = document.createElement('span');
+          name.textContent = `${armor.color} · ${armor.name}`;
+          const score = document.createElement('span');
+          score.textContent = `${(armor.confidence * 100).toFixed(0)}%`;
+          item.append(name, score);
+          list.append(item);
+        }
+        if (!list.childElementCount) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无检测结果';
+          list.append(empty);
+        }
+      }
+      async function pollStatus() {
+        try {
+          const response = await fetch('/api/status', {cache: 'no-store'});
+          if (!response.ok) throw new Error('status unavailable');
+          const ageMs = Number(response.headers.get('X-Preview-Age-Ms'));
+          render(await response.json(), Number.isFinite(ageMs) && ageMs < 3000);
+        } catch (_) { latestOnline = false; setOnline(false); }
+        setTimeout(pollStatus, 500);
+      }
+      async function pollFrame() {
+        try {
+          const response = await fetch('/api/frame.jpg', {cache: 'no-store'});
+          if (response.ok) {
+            const url = URL.createObjectURL(await response.blob());
+            frame.onload = () => {
+              if (previousUrl) URL.revokeObjectURL(previousUrl);
+              previousUrl = url;
+              setOnline(latestOnline);
+            };
+            frame.src = url;
+          }
+        } catch (_) { /* 保留最近一帧，状态轮询负责提示离线。 */ }
+        setTimeout(pollFrame, 200);
+      }
+      pollStatus();
+      pollFrame();
+    </script>
+  </body>
+</html>

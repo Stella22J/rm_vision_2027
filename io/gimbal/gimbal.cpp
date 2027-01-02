@@ -23,6 +23,11 @@ Gimbal::Gimbal(const std::string & config_path)
 
   try {
     serial_.setPort(com_port);
+    if (yaml["serial_baudrate"]) {
+      const auto baudrate = yaml["serial_baudrate"].as<uint32_t>();
+      if (baudrate == 0) throw std::invalid_argument("serial_baudrate must be positive");
+      serial_.setBaudrate(baudrate);
+    }
     if (host_protocol_) {
       auto timeout = serial::Timeout::simpleTimeout(20);
       serial_.setTimeout(timeout);

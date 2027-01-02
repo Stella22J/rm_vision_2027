@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <list>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <opencv2/opencv.hpp>
 #include <optional>
 #include <stdexcept>
@@ -22,6 +24,7 @@
 #include "tools/exiter.hpp"
 #include "tools/logger.hpp"
 #include "tools/math_tools.hpp"
+#include "wlr_dashboard.hpp"
 
 const std::string keys =
   "{help h usage ? | | 输出命令行参数说明}"
@@ -41,6 +44,7 @@ int main(int argc, char * argv[])
   const bool enable_fire = yaml["wlr_enable_fire"].as<bool>();
   const bool enable_command_limit = yaml["wlr_enable_command_limit"].as<bool>();
   const bool show = cli.get<bool>("show") || yaml["wlr_show"].as<bool>();
+  const bool web_enabled = yaml["wlr_web_enabled"] && yaml["wlr_web_enabled"].as<bool>();
   const auto image_width = yaml["image_width"].as<int>();
   const auto image_height = yaml["image_height"].as<int>();
   if (image_width <= 0 || image_height <= 0)
@@ -78,11 +82,22 @@ int main(int argc, char * argv[])
     enable_command_limit ? limit_value("max_pitch_velocity_accel", 1.0) : 0.0;
 
   std::filesystem::create_directories("logs");
+  tools::logger();
   tools::Exiter exiter;
   std::unique_ptr<io::Gimbal> gimbal;
   std::unique_ptr<auto_aim::Solver> solver;
   std::unique_ptr<auto_aim::Tracker> tracker;
   std::unique_ptr<auto_aim::Planner> planner;
+  std::unique_ptr<WlrDashboardPublisher> dashboard;
+  if (web_enabled) {
+    try {
+      dashboard = std::make_unique<WlrDashboardPublisher>(
+        yaml["wlr_web_dir"].as<std::string>(), yaml["wlr_web_fps"].as<double>(),
+        yaml["wlr_web_width"].as<int>(), yaml["wlr_web_jpeg_quality"].as<int>());
+    } catch (const std::exception & error) {
+      tools::logger()->warn("[WLR] Web preview disabled: {}", error.what());
+    }
+  }
   // 默认仅识别；控制关闭时不打开串口，也不创建跟踪和规划模块。
   if (enable_control) {
     gimbal = std::make_unique<io::Gimbal>(config_path);
@@ -100,6 +115,7 @@ int main(int argc, char * argv[])
   bool was_controlling = false;
   auto last_send = std::chrono::steady_clock::now();
   auto last_report = last_send;
+  double fps = 0;
   int frames = 0;
   int detections = 0;
 
@@ -122,16 +138,25 @@ int main(int argc, char * argv[])
     auto armors = yolo.detect(img);
     ++frames;
     detections += static_cast<int>(armors.size());
+    // 跟踪器会筛除非目标颜色，网页保留本帧的原始检测结果。
+    const bool publish_web = dashboard && dashboard->due(std::chrono::steady_clock::now());
+    std::list<auto_aim::Armor> web_armors;
+    if (publish_web) web_armors = armors;
+    bool tracking = false;
+    bool control_active = false;
+    bool fire_requested = false;
 
     if (gimbal) {
       const auto targets = tracker->track(armors, t);
       std::optional<auto_aim::Target> target;
       if (!targets.empty()) target = targets.front();
+      tracking = target.has_value();
       const auto plan = planner->plan(target, gimbal->state().bullet_speed);
       const auto send_time = std::chrono::steady_clock::now();
       const auto dt = std::clamp(tools::delta_time(send_time, last_send), 0.0, 0.05);
       last_send = send_time;
       const bool control = plan.control && std::isfinite(plan.yaw) && std::isfinite(plan.pitch);
+      control_active = control;
       // 限幅启用时，刚进入控制状态就从实测角度开始渐进发送指令。
       if (control && !was_controlling && enable_command_limit) {
         command_yaw = measured_yaw_pitch.x();
@@ -171,6 +196,7 @@ int main(int argc, char * argv[])
       const bool fire = enable_fire && control && plan.fire &&
                         std::abs(tools::limit_rad(plan.yaw - command_yaw)) < 1e-3 &&
                         std::abs(plan.pitch - command_pitch) < 1e-3;
+      fire_requested = fire;
       gimbal->send(
         control, fire, command_yaw, command_yaw_vel, 0, command_pitch, command_pitch_vel, 0);
     }
@@ -178,12 +204,37 @@ int main(int argc, char * argv[])
     if (show && cv::waitKey(1) == 'q') break;
     const auto now = std::chrono::steady_clock::now();
     if (now - last_report >= std::chrono::seconds(1)) {
+      fps = frames / tools::delta_time(now, last_report);
       tools::logger()->info(
         "[WLR] frames={} detections={} control={} command_limit={}", frames, detections,
         enable_control, enable_command_limit);
       last_report = now;
       frames = 0;
       detections = 0;
+    }
+    if (publish_web) {
+      nlohmann::json status{
+        {"fps", fps},
+        {"detections", web_armors.size()},
+        {"tracking", tracking},
+        {"control_enabled", enable_control},
+        {"control_active", control_active},
+        {"fire_enabled", enable_fire},
+        {"fire_requested", fire_requested},
+        {"command_limit", enable_command_limit}};
+      if (gimbal) {
+        status["gimbal_yaw_rad"] = measured_yaw_pitch.x();
+        status["gimbal_pitch_rad"] = measured_yaw_pitch.y();
+        if (control_active) {
+          status["command_yaw_rad"] = command_yaw;
+          status["command_pitch_rad"] = command_pitch;
+        }
+      }
+      try {
+        dashboard->publish(img, web_armors, std::move(status), now);
+      } catch (const std::exception & error) {
+        tools::logger()->warn("[WLR] Web preview: {}", error.what());
+      }
     }
   }
 

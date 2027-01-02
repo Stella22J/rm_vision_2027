@@ -4,6 +4,11 @@ wlr_enable_control: false # 是否启用跟踪、规划和控制
 wlr_enable_fire: false # 是否允许开火
 wlr_enable_command_limit: true # 是否限制速度
 wlr_show: false
+wlr_web_enabled: true # 无屏网页预览开关
+wlr_web_dir: /dev/shm/wlr_dashboard # 内存中的画面和状态目录；网页服务需使用相同路径
+wlr_web_fps: 5 # 网页预览更新频率，帧/秒
+wlr_web_width: 960 # 网页预览图像最大宽度，像素
+wlr_web_jpeg_quality: 75 # JPEG 画质，范围 1～100
 enemy_color: "red"
 # enemy_color: "blue"
 
@@ -41,18 +46,19 @@ min_lightbar_length: 8 # 灯条最小长，px
 min_armor_ratio: 1 # 装甲板宽/灯条长下限
 max_armor_ratio: 5 # 装甲板宽/灯条长上限
 max_side_ratio: 1.5 # 两侧灯条长之比上限
-max_rectangular_error: 25 # 灯条与两灯条中心连线的直角偏差上限，degree
+max_rectangular_error: 30 # 灯条与两灯条中心连线的直角偏差上限，degree
 
 #####----- 标定参数-----#####
 camera_matrix: [1790.7287823430029, 0, 684.23289193212247, 0, 1789.2224505442123, 553.19220714259609, 0, 0, 1]
 distort_coeffs: [-0.074469849359675655, 0.1254453820475927, 0.0008776605114629403, -0.000069347213632359522, 0]
 
-# R_gimbal2imubody: [r00, r01, r02, r10, r11, r12, r20, r21, r22]
-# R_camera2gimbal: [r00, r01, r02, r10, r11, r12, r20, r21, r22]
-# t_camera2gimbal: [x_m, y_m, z_m]
+R_gimbal2imubody: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+R_camera2gimbal: [0, 0, 1, -1, 0, 0, 0, -1, 0]
+t_camera2gimbal: [0, 0, -0.05]
 
 #####----- 云台参数-----#####
 com_port: "/dev/ttyACM0"
+serial_baudrate: 4000000 # 主机端最高标准档位，bps；USB CDC 的实际传输速度不受它控制
 gimbal_protocol: host_comm
 
 #####-----tracker参数-----#####
