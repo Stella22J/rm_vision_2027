@@ -6,7 +6,7 @@ wlr_enable_command_limit: true # 是否限制速度
 wlr_show: false
 wlr_web_enabled: true # 无屏网页预览开关
 wlr_web_dir: /dev/shm/wlr_dashboard # 内存中的画面和状态目录；
-wlr_web_fps: 5 # 更新频率
+wlr_web_fps: 60 # 更新频率
 wlr_web_width: 960 # 宽度，px
 wlr_web_jpeg_quality: 75 # JPEG 画质
 enemy_color: "red"

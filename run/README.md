@@ -77,7 +77,7 @@ python3 run/web_dashboard/server.py --host 0.0.0.0 --port 8081 --data-dir /dev/s
 ~/.local/opt/MVS/mvs-run ./build/wlr_camera_web_test
 ```
 
-浏览器打开 `http://<实机 IP>:8080`，页面会标出“真实相机测试”。默认预览目录是 `/dev/shm/wlr_camera_web_test_<UID>`，与 `wlr` 的正式预览及其他用户隔离。`--no-detect` 可只看相机画面，`--once` 在第一帧预览写出后退出；`--config`、`--data-dir`、`--port` 可覆盖默认配置。若 8080 已被其他网页服务占用，使用 `--port 8082`。运行用户必须能打开相机的 `/dev/bus/usb` 设备节点。
+浏览器打开 `http://<实机 IP>:8080`，页面会标出“真实相机测试”。网页同时显示相机取帧率、网页显示帧率和处理帧率：分别统计每秒成功读取、浏览器实际显示的新画面、完成检测处理的帧数。`wlr_web_fps` 只设置预览发布频率上限；网页每 200 毫秒取一次画面，所以网页显示帧率最高约为 5 FPS。默认预览目录是 `/dev/shm/wlr_camera_web_test_<UID>`，与 `wlr` 的正式预览及其他用户隔离。`--no-detect` 可只看相机画面，`--once` 在第一帧预览写出后退出；`--config`、`--data-dir`、`--port` 可覆盖默认配置。若 8080 已被其他网页服务占用，使用 `--port 8082`。运行用户必须能打开相机的 `/dev/bus/usb` 设备节点。
 
 ## 画面内容
 

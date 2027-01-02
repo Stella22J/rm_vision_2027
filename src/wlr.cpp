@@ -215,6 +215,7 @@ int main(int argc, char * argv[])
     if (publish_web) {
       nlohmann::json status{
         {"fps", fps},
+        {"camera_fps", fps},
         {"detections", web_armors.size()},
         {"tracking", tracking},
         {"control_enabled", enable_control},

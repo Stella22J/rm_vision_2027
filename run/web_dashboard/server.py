@@ -2,6 +2,7 @@
 """通过标准库 HTTP 服务展示 wlr 写入的最新画面和状态。"""
 
 import argparse
+import os
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,7 +23,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def send_asset(self, path, content_type):
         try:
-            payload = path.read_bytes()
+            with path.open("rb") as asset:
+                payload = asset.read()
+                modified_ns = os.fstat(asset.fileno()).st_mtime_ns
         except FileNotFoundError:
             self.send_error(503, "Preview not ready")
             return
@@ -35,8 +38,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         if path.name == "status.json":
-            age_ms = max(0, (time.time_ns() - path.stat().st_mtime_ns) // 1_000_000)
+            age_ms = max(0, (time.time_ns() - modified_ns) // 1_000_000)
             self.send_header("X-Preview-Age-Ms", str(age_ms))
+        elif path.name == "frame.jpg":
+            self.send_header("X-Frame-Version", str(modified_ns))
         self.end_headers()
         try:
             self.wfile.write(payload)

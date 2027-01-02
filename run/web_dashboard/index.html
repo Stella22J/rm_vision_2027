@@ -63,6 +63,8 @@
           <section class="panel">
             <div class="panel-title">运行概况</div>
             <div class="stats">
+              <div class="stat"><div class="label">相机取帧率</div><div class="value" id="camera-fps">—</div></div>
+              <div class="stat"><div class="label">网页显示帧率</div><div class="value" id="web-fps">—</div></div>
               <div class="stat"><div class="label">处理帧率</div><div class="value" id="fps">—</div></div>
               <div class="stat"><div class="label">本帧检测</div><div class="value" id="detections">—</div></div>
               <div class="stat"><div class="label">跟踪状态</div><div class="value small" id="tracking">—</div></div>
@@ -87,6 +89,17 @@
       const frame = el('frame');
       let previousUrl = null;
       let latestOnline = false;
+      let lastFrameVersion = null;
+      let hasFrameVersion = false;
+      let displayedFrames = 0;
+      let lastWebRateTime = performance.now();
+      setInterval(() => {
+        const now = performance.now();
+        const elapsed = (now - lastWebRateTime) / 1000;
+        el('web-fps').textContent = hasFrameVersion ? (displayedFrames / elapsed).toFixed(1) : '—';
+        displayedFrames = 0;
+        lastWebRateTime = now;
+      }, 1000);
       const degrees = value => Number.isFinite(value) ? `${(value * 180 / Math.PI).toFixed(2)}°` : '—';
       function setOnline(online) {
         el('connection').classList.toggle('connected', online);
@@ -100,6 +113,7 @@
         const testSource = data.source === 'synthetic_test' || data.source === 'camera_test';
         el('test-badge').hidden = !testSource;
         el('test-badge').textContent = data.source === 'camera_test' ? '真实相机测试' : '模拟数据';
+        el('camera-fps').textContent = Number.isFinite(data.camera_fps) ? data.camera_fps.toFixed(1) : '—';
         el('fps').textContent = Number.isFinite(data.fps) ? data.fps.toFixed(1) : '—';
         el('detections').textContent = data.detections ?? '—';
         el('tracking').textContent = data.control_enabled ? (data.tracking ? '正在跟踪' : '无目标') : '未启用';
@@ -142,10 +156,20 @@
         try {
           const response = await fetch('/api/frame.jpg', {cache: 'no-store'});
           if (response.ok) {
+            const version = response.headers.get('X-Frame-Version');
+            if (version && version === lastFrameVersion) {
+              setTimeout(pollFrame, 200);
+              return;
+            }
+            if (version) {
+              lastFrameVersion = version;
+              hasFrameVersion = true;
+            }
             const url = URL.createObjectURL(await response.blob());
             frame.onload = () => {
               if (previousUrl) URL.revokeObjectURL(previousUrl);
               previousUrl = url;
+              if (version) displayedFrames++;
               setOnline(latestOnline);
             };
             frame.src = url;

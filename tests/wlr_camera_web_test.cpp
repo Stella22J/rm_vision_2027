@@ -184,8 +184,10 @@ int main(int argc, char * argv[])
 
     const auto run_id = std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
     auto last_report = std::chrono::steady_clock::now();
-    int frames = 0;
-    double fps = 0;
+    int camera_frames = 0;
+    int processed_frames = 0;
+    double camera_fps = 0;
+    double processing_fps = 0;
     std::cout << "真实相机网页测试: http://127.0.0.1:" << port
               << "；局域网请使用实机 IP；按 Ctrl+C 退出" << std::endl;
     while (!exiter.exit()) {
@@ -194,21 +196,25 @@ int main(int argc, char * argv[])
       camera.read(image, capture_time);
       if (image.empty()) continue;
       const auto now = std::chrono::steady_clock::now();
-      if (!dashboard.due(now)) continue;
-      ++frames;
+      // 每次成功取帧都计数，网页发布频率不影响相机取帧率。
+      ++camera_frames;
       const auto elapsed = std::chrono::duration<double>(now - last_report).count();
       if (elapsed >= 1.0) {
-        fps = frames / elapsed;
-        frames = 0;
+        camera_fps = camera_frames / elapsed;
+        processing_fps = processed_frames / elapsed;
+        camera_frames = 0;
+        processed_frames = 0;
         last_report = now;
       }
+      if (!dashboard.due(now)) continue;
       std::list<auto_aim::Armor> armors;
       if (yolo) armors = yolo->detect(image);
+      ++processed_frames;
       nlohmann::json status{
-        {"source", "camera_test"},     {"test_run_id", run_id}, {"fps", fps},
-        {"detections", armors.size()}, {"tracking", false},     {"control_enabled", false},
-        {"control_active", false},     {"fire_enabled", false}, {"fire_requested", false},
-        {"command_limit", false}};
+        {"source", "camera_test"},  {"test_run_id", run_id},       {"camera_fps", camera_fps},
+        {"fps", processing_fps},    {"detections", armors.size()}, {"tracking", false},
+        {"control_enabled", false}, {"control_active", false},     {"fire_enabled", false},
+        {"fire_requested", false},  {"command_limit", false}};
       dashboard.publish(image, armors, std::move(status), now);
       if (once) {
         if (!verify_preview(directory, run_id))

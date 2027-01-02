@@ -31,8 +31,8 @@ WlrDashboardPublisher::WlrDashboardPublisher(
   std::filesystem::path directory, double fps, int max_width, int jpeg_quality)
 : directory_(std::move(directory)), max_width_(max_width), jpeg_quality_(jpeg_quality)
 {
-  if (!std::isfinite(fps) || fps <= 0 || fps > 30)
-    throw std::invalid_argument("wlr_web_fps must be in (0, 30]");
+  if (!std::isfinite(fps) || fps <= 0 || fps > 60)
+    throw std::invalid_argument("wlr_web_fps must be in (0, 60]");
   if (max_width_ <= 0 || jpeg_quality_ < 1 || jpeg_quality_ > 100)
     throw std::invalid_argument("Invalid wlr dashboard image settings");
   interval_ = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
