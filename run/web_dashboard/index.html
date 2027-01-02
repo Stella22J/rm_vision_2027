@@ -15,6 +15,8 @@
       .connection { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border: 1px solid #324355; border-radius: 999px; background: #132030; font-size: 13px; white-space: nowrap; }
       .dot { width: 9px; height: 9px; border-radius: 50%; background: #f5a75b; box-shadow: 0 0 0 4px #f5a75b24; }
       .connected .dot { background: #5ce0ad; box-shadow: 0 0 0 4px #5ce0ad24; }
+      .test-badge { color: #ffd398; border: 1px solid #80603a; border-radius: 999px; padding: 8px 12px; background: #44301b; font-size: 13px; white-space: nowrap; }
+      [hidden] { display: none !important; }
       .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
       .panel { border: 1px solid #26384a; background: #111c2a; border-radius: 16px; overflow: hidden; box-shadow: 0 16px 50px #0003; }
       .panel-title { display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; border-bottom: 1px solid #26384a; font-weight: 650; }
@@ -49,7 +51,7 @@
     <div class="shell">
       <header>
         <div><h1>WLR 视觉监控</h1><p class="subtitle">实时检测画面与运行状态 · 只读</p></div>
-        <div class="connection" id="connection"><span class="dot"></span><span id="connection-text">等待数据</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="test-badge" id="test-badge" hidden>模拟数据</span><div class="connection" id="connection"><span class="dot"></span><span id="connection-text">等待数据</span></div></div>
       </header>
       <main class="layout">
         <section class="panel">
@@ -95,6 +97,7 @@
       function render(data, online) {
         latestOnline = online;
         setOnline(online);
+        el('test-badge').hidden = data.source !== 'synthetic_test';
         el('fps').textContent = Number.isFinite(data.fps) ? data.fps.toFixed(1) : '—';
         el('detections').textContent = data.detections ?? '—';
         el('tracking').textContent = data.control_enabled ? (data.tracking ? '正在跟踪' : '无目标') : '未启用';

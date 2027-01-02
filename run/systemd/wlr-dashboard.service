@@ -5,7 +5,7 @@ Description=RM27 WLR vision dashboard
 Type=exec
 User=klnormal
 WorkingDirectory=/home/klnormal/Documents/rm_vision_2027
-ExecStart=/usr/bin/python3 /home/klnormal/Documents/rm_vision_2027/tools/web_dashboard/server.py --host 0.0.0.0 --port 8080 --data-dir /dev/shm/wlr_dashboard
+ExecStart=/usr/bin/python3 /home/klnormal/Documents/rm_vision_2027/run/web_dashboard/server.py --host 0.0.0.0 --port 8080 --data-dir /dev/shm/wlr_dashboard
 Restart=on-failure
 RestartSec=5
 

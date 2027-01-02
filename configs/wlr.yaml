@@ -5,10 +5,10 @@ wlr_enable_fire: false # 是否允许开火
 wlr_enable_command_limit: true # 是否限制速度
 wlr_show: false
 wlr_web_enabled: true # 无屏网页预览开关
-wlr_web_dir: /dev/shm/wlr_dashboard # 内存中的画面和状态目录；网页服务需使用相同路径
-wlr_web_fps: 5 # 网页预览更新频率，帧/秒
-wlr_web_width: 960 # 网页预览图像最大宽度，像素
-wlr_web_jpeg_quality: 75 # JPEG 画质，范围 1～100
+wlr_web_dir: /dev/shm/wlr_dashboard # 内存中的画面和状态目录；
+wlr_web_fps: 5 # 更新频率
+wlr_web_width: 960 # 宽度，px
+wlr_web_jpeg_quality: 75 # JPEG 画质
 enemy_color: "red"
 # enemy_color: "blue"
 
