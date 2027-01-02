@@ -21,8 +21,10 @@
 
 ```sh
 ./run/build.sh wlr
-./build/wlr configs/wlr.yaml
+~/.local/opt/MVS/mvs-run ./build/wlr configs/wlr.yaml
 ```
+
+当前实机的海康 MVS 运行库安装在 `~/.local/opt/MVS`，`mvs-run` 会为程序加载配套的相机控制库和 USB 传输库。相机权限已由实机的 udev 规则授予 `plugdev` 组，运行时不需要 `sudo`。其他机器若已系统级安装 MVS，可按其环境直接运行可执行文件。
 
 `configs/wlr.yaml` 中的 `wlr_show: false` 适合无屏环境。`wlr_web_enabled` 控制是否发布预览；`wlr_web_fps`、`wlr_web_width` 和 `wlr_web_jpeg_quality` 用于调节画面更新频率、尺寸和压缩质量。网页服务的 `--data-dir` 必须与 `wlr_web_dir` 相同。预览目录位于内存文件系统，重启后会清空。
 
@@ -65,6 +67,17 @@ python3 run/web_dashboard/server.py --host 0.0.0.0 --port 8081 --data-dir /dev/s
 ```
 
 最后两条命令需要在两个终端运行。浏览器打开 `http://<实机 IP>:8081`，页面会标出“模拟数据”；按 Ctrl+C 停止发布。`--data-dir DIR` 可指定其他测试目录，网页服务也要使用相同目录。
+
+## 连接真实相机测试网页
+
+`wlr_camera_web_test` 使用 `configs/wlr.yaml` 中的海康工业相机、检测模型和网页画质参数，只读取相机，不打开云台串口。它会自动启动和停止网页服务，不需要另开终端执行 `server.py`：
+
+```sh
+./run/build.sh wlr_camera_web_test
+~/.local/opt/MVS/mvs-run ./build/wlr_camera_web_test
+```
+
+浏览器打开 `http://<实机 IP>:8080`，页面会标出“真实相机测试”。默认预览目录是 `/dev/shm/wlr_camera_web_test_<UID>`，与 `wlr` 的正式预览及其他用户隔离。`--no-detect` 可只看相机画面，`--once` 在第一帧预览写出后退出；`--config`、`--data-dir`、`--port` 可覆盖默认配置。若 8080 已被其他网页服务占用，使用 `--port 8082`。运行用户必须能打开相机的 `/dev/bus/usb` 设备节点。
 
 ## 画面内容
 

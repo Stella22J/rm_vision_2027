@@ -5,7 +5,7 @@ Description=RM27_WBR_vision
 Type=exec
 User=klnormal
 WorkingDirectory=/home/klnormal/Documents/rm_vision_2027
-ExecStart=/home/klnormal/Documents/rm_vision_2027/build/wlr configs/wlr.yaml
+ExecStart=/home/klnormal/.local/opt/MVS/mvs-run /home/klnormal/Documents/rm_vision_2027/build/wlr configs/wlr.yaml
 Restart=on-failure
 RestartSec=5
 

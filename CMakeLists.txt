@@ -63,6 +63,9 @@ target_link_libraries(split_video ${OpenCV_LIBS} fmt::fmt tools)
 add_executable(wlr_web_test tests/wlr_web_test.cpp src/wlr_dashboard.cpp)
 target_link_libraries(wlr_web_test ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim tools io)
 
+add_executable(wlr_camera_web_test tests/wlr_camera_web_test.cpp src/wlr_dashboard.cpp)
+target_link_libraries(wlr_camera_web_test ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim tools io)
+
 add_executable(camera_detect_test tests/camera_detect_test.cpp)
 add_executable(camera_test tests/camera_test.cpp)
 add_executable(detector_video_test tests/detector_video_test.cpp)
